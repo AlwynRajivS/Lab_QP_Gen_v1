@@ -66,6 +66,38 @@ table.t td{padding:6px 10px;border-top:1px solid var(--line)}table.t tr.ov td{ba
 .paper .sig{display:flex;justify-content:space-between;margin-top:48px;font-weight:700}
 .paper .qt{text-align:justify;margin:2px 0;line-height:1.45}.paper img.qi{max-width:100%;max-height:220px;display:block;margin:4px auto}
 .paper table.b table.b td,.paper table.b table.b th{padding:2px 6px}
+
+/* Two-question header alignment */
+.paper table.info {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 2px 0 5px;
+}
+
+.paper table.info td {
+  border: none;
+  padding: 2px 3px;
+  vertical-align: middle;
+  text-align: left;
+  font-family: 'Times New Roman', serif;
+  font-size: 10.5pt;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.paper table.info td:nth-child(1) {
+  width: 34%;
+}
+
+.paper table.info td:nth-child(2) {
+  width: 12%;
+}
+
+.paper table.info td:nth-child(3) {
+  width: 54%;
+}
+
 </style>
 </head>
 <body>
@@ -350,7 +382,7 @@ function imgXml(id,u){const d=G.img[id];if(!d)return'';u['im_'+id]=d;
   return P('',{jc:'center',raw:`<w:r><w:drawing><wp:inline><wp:extent cx="3200000" cy="2100000"/><wp:docPr id="${Math.random()*9e4+10|0}" name="q"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="0" name="q"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="im_${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="3200000" cy="2100000"/></a:xfrm><a:prstGeom prst="rect"/></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`})}
 /* ───── two-per-page format ───── */
 const info=i=>{const f=fv(),s=G.stu[i];return[['Course & Class: '+f.cls,'Semester: '+f.sem,'Subject: '+f.code+' '+f.name],['Reg No.: '+s.reg,'Session: '+f.ses,'Date: '+f.date]]};
-function shortHtml(i){const q=G.qs[G.asg[i]];return`<table class="m">${info(i).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table><table class="b"><tr><th style="width:10%">CO</th><th>Question</th><th style="width:11%">Marks</th></tr><tr><td class="cb">${lines(q.cos)}</td><td>${itemsHtml(q)}</td><td class="cb">${lines(q.marks)}</td></tr></table>${G.rub.length?'<h4>RUBRICS</h4>'+rubHtml():''}<div class="sig"><span>Internal Examiner</span><span>External Examiner</span></div>`}
+function shortHtml(i){const q=G.qs[G.asg[i]];return`<table class="m info">${info(i).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table><table class="b"><tr><th style="width:10%">CO</th><th>Question</th><th style="width:11%">Marks</th></tr><tr><td class="cb">${lines(q.cos)}</td><td>${itemsHtml(q)}</td><td class="cb">${lines(q.marks)}</td></tr></table>${G.rub.length?'<h4>RUBRICS</h4>'+rubHtml():''}<div class="sig"><span>Internal Examiner</span><span>External Examiner</span></div>`}
 const baseP=paperHtml;paperHtml=i=>two()?`<section class="paper">${shortHtml(i)}</section>`:baseP(i);
 function shortXml(i,u){const q=G.qs[G.asg[i]],W=[900,8200,1000],c=a=>a.map(x=>P(x,{b:1,jc:'center'})).join('');
   return TBL([3600,2000,4500],info(i).map(r=>TR(r.map((x,j)=>TC([3600,2000,4500][j],P(x))).join(''))).join(''),false)+P('')+
@@ -372,6 +404,62 @@ async function dlCons(){if(!ready()){alert('Assign questions first.');return}con
   let r=TR(CH.map((h,j)=>TC(W[j],P(h,{b:1,jc:'center',sz:16}),{shade:HDRSHADE})).join(''),{hdr:1});
   G.stu.forEach((s,i)=>{const q=G.qs[G.asg[i]];r+=TR(cells(s,i).map((x,j)=>TC(W[j],P(x,{sz:16}))).join('')+TC(W[5],itemsXml(q,u).replace(/<w:sz(Cs)? w:val="\d+"\/>/g,'<w:sz$1 w:val="16"/>')||P(''))+TC(W[6],P(marks(q),{sz:16,jc:'center'})))});
   await mkDocx(headXml(u)+metaXml(metaRows(null))+TBL(W,r)+sigXml(),u,code()+'_Consolidated_Register.docx')}
+
 </script>
+<!-- ═══ Lab QP Studio ADD-ON: paste this whole block just ABOVE </body> ═══ -->
+<script>
+/* ───── Answer Book Code fields ───── */
+FIELDS.push(['abp','Answer Book Prefix',''],['abs','Answer Book Start No.','']);
+$('form').insertAdjacentHTML('beforeend',FIELDS.slice(-2).map(([k,l])=>`<div><label>${l}</label><input type="text" id="f_${k}" placeholder="${k==='abp'?'e.g. EEE24-':'e.g. 001 (blank = write by hand)'}" oninput="renderPv()"/></div>`).join(''));
+const abCode=i=>{const f=fv();if(!f.abp&&!f.abs)return'';const s=f.abs||'1';return f.abp+String((parseInt(s,10)||1)+i).padStart(Math.max(s.length,3),'0')};
+
+/* ───── print-safe CSS (preview + PDF) ───── */
+$('paperCss').textContent+=`
+.paper{position:relative}
+.paper .abk{position:absolute;top:0;right:0;border:1.5px solid #000;padding:2px 8px;font-size:9pt;text-align:center;min-width:34mm;background:#fff}
+.paper .abk b{display:block;font-size:12pt;min-height:20px;letter-spacing:1px}
+.paper .blk{position:relative;break-inside:avoid;page-break-inside:avoid}
+.paper .blk .sig{margin-top:30px}.paper .abr{text-align:right;font-weight:700;margin-bottom:2px}
+.paper table.m{table-layout:fixed}.paper td{overflow-wrap:break-word}`;
+const _pr=printHtml;printHtml=(inner,t)=>_pr(inner+'<style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{width:186mm;margin:0 auto}</style>',t);
+
+/* ───── HTML papers: code box top-right (1/page), code line (2/page) ───── */
+const _sH=shortHtml;shortHtml=i=>`<div class="abr">Answer Book Code: ${esc(abCode(i))||'________________'}</div>`+_sH(i);
+const blk=i=>`<div class="blk">${shortHtml(i)}</div>`;
+const _pH=paperHtml;paperHtml=i=>two()?`<section class="paper">${blk(i)}</section>`:_pH(i).replace('<section class="paper">',`<section class="paper"><div class="abk">Answer Book Code<b>${esc(abCode(i))||'&nbsp;'}</b></div>`);
+
+/* ───── Word papers: floating code box top-right ───── */
+const _pX=paperXml;paperXml=(i,u)=>TBL([2300],TR(TC(2300,P('Answer Book Code',{jc:'center',sz:18,bf:0,af:0})+P(abCode(i)||' ',{b:1,jc:'center',sz:26}))))
+  .replace('<w:jc w:val="center"/>','').replace('<w:tblPr>','<w:tblPr><w:tblpPr w:leftFromText="140" w:vertAnchor="margin" w:horzAnchor="margin" w:tblpXSpec="right" w:tblpYSpec="top"/>')+_pX(i,u);
+const _sX=shortXml;shortXml=(i,u)=>P('Answer Book Code: '+(abCode(i)||'________________'),{b:1,jc:'right'})+_sX(i,u);
+
+/* ───── 2-per-page: measure each paper; if it won't fit after the cut line, move it whole to next page ───── */
+async function packs(){if(!two())return G.stu.map((_,i)=>[i]);
+  const m=document.createElement('div');m.className='paper';m.style.cssText='position:absolute;left:-9999px;top:0;width:186mm';
+  m.innerHTML=`<div style="height:100mm"></div><div class="cut">${CUT}</div>`+G.stu.map((_,i)=>blk(i)).join('');document.body.appendChild(m);
+  await Promise.all([...m.querySelectorAll('img')].map(im=>im.decode().catch(()=>0)));
+  const mm=m.children[0].offsetHeight/100,cut=m.children[1].offsetHeight+26,av=268*mm,bs=[...m.querySelectorAll('.blk')].map(b=>b.offsetHeight);m.remove();
+  const pg=[];let cur=[],h=0;
+  bs.forEach((b,i)=>{const need=cur.length?h+cut+b:b;if(cur.length&&(cur.length>=2||need>av)){pg.push(cur);cur=[i];h=b}else{cur.push(i);h=need}});
+  if(cur.length)pg.push(cur);return pg}
+async function printPapers(){if(!ready())return;if(!two())return printHtml(allPapers(),'Question Papers');
+  printHtml((await packs()).map(g=>`<section class="paper">${g.map(blk).join(`<div class="cut">${CUT}</div>`)}</section>`).join(''),'Question Papers')}
+$('g2').setAttribute('onclick','printPapers()');
+dlPapersDocx=async function(){const u={};let b='';
+  if(!two())G.stu.forEach((_,i)=>b+=(i?PB:'')+paperXml(i,u));
+  else(await packs()).forEach((g,p)=>g.forEach((i,k)=>b+=(k?cutXml():p?PB:'')+TBL([10300],TR(TC(10300,shortXml(i,u),{va:'top'})),false)));
+  await mkDocx(b+P('',{bf:0,af:0}),u,`${code()}_Question_Papers.docx`)};
+$('layout').options[0].text='Two per A4 page (cut line, paper never split)';
+
+/* ───── New: Attendance sheet (PDF) + Marks sheet (CSV for Excel) ───── */
+function attHtml(){return`<section class="paper">${headHtml()}${metaHtml(metaRows(null))}<h4>ATTENDANCE SHEET</h4><table class="b"><thead><tr><th style="width:7%">S.No.</th><th style="width:17%">Register No.</th><th>Student Name</th><th style="width:8%">Q.No.</th><th style="width:18%">Answer Book Code</th><th style="width:18%">Signature</th></tr></thead><tbody>${G.stu.map((s,i)=>`<tr style="height:30px"><td class="c">${s.sno}</td><td class="c">${esc(s.reg)}</td><td>${esc(s.name)}</td><td class="c">${G.asg[i]+1}</td><td class="c">${esc(abCode(i))}</td><td></td></tr>`).join('')}</tbody></table><p style="margin-top:10px">Total Present: ________ &nbsp;&nbsp; Total Absent: ________</p><div class="sig"><span>Internal Examiner</span><span>External Examiner</span></div></section>`}
+function dlCsv(){if(!ready()){alert('Assign questions first.');return}
+  const q=s=>'"'+String(s).replace(/"/g,'""')+'"',mx=Math.max(...G.qs.map(x=>x.marks.length)),A=f=>Array.from({length:mx},(_,j)=>f(j));
+  const h=['S.No','Register No','Name','Q.No','CO','Answer Book Code',...A(j=>`Part ${j+1} Max`),...A(j=>`Part ${j+1} Obtained`),'Max Total','Obtained Total'];
+  const r=G.stu.map((s,i)=>{const x=G.qs[G.asg[i]];return[s.sno,s.reg,s.name,G.asg[i]+1,x.cos.join(' '),abCode(i),...A(j=>x.marks[j]||''),...A(()=>''),x.total,'']});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[h,...r].map(l=>l.map(q).join(',')).join('\r\n')],{type:'text/csv'}));a.download=code()+'_Marks.csv';a.click()}
+document.querySelector('.gen').insertAdjacentHTML('beforeend',`<div class="gb"><h4>✍️ Attendance Sheet</h4><p>Register No. · Name · Q.No · Answer Book Code · Signature.</p><button class="btn a" onclick="ready()&&printHtml(attHtml(),'Attendance Sheet')">⬇ PDF</button></div><div class="gb"><h4>📊 Marks Sheet</h4><p>CSV that opens in Excel – one row per student, part-wise max and blank obtained columns.</p><button class="btn" onclick="dlCsv()">⬇ CSV</button></div>`);
+</script>
+<!-- ═══ end of add-on ═══ -->
 </body>
 </html>
